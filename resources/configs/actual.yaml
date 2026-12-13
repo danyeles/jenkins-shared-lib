@@ -1,0 +1,18 @@
+# Actual Budget: envelope budgeting, personal and church budgets as separate files.
+container: actual
+image: docker.io/actualbudget/actual-server
+tag: latest
+restart: always
+
+ports:
+  - "5006:5006"
+
+env:
+  TZ: "America/Monterrey"
+  # Actual needs HTTPS outside localhost. Self-signed cert created once on the host
+  # (see homelab docs); replace with Tailscale HTTPS later.
+  ACTUAL_HTTPS_KEY: "/data/selfhost.key"
+  ACTUAL_HTTPS_CERT: "/data/selfhost.crt"
+
+volumes:
+  - "/home/docker/actual:/data"
