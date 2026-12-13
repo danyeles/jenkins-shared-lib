@@ -1,0 +1,48 @@
+# Frigate configuration, deployed by the deploy-frigate job (jenkins-shared-lib).
+# Deploy/Update overwrite /home/docker/frigate/config/config.yml with this file:
+# edit it here, not in the Frigate UI.
+
+mqtt:
+  enabled: false
+
+ffmpeg:
+  # Intel 8th gen (UHD 630): VAAPI is the recommended preset for H.264.
+  hwaccel_args: preset-vaapi
+
+# Phase 1: recording only. Phase 2: OpenVINO on the iGPU, which needs an exported
+# YOLO model in /config/model_cache (see Frigate's object detector docs).
+detect:
+  enabled: false
+
+record:
+  enabled: true
+  continuous:
+    days: 30
+  alerts:
+    retain:
+      days: 30
+  detections:
+    retain:
+      days: 30
+
+# V380 cameras: ch00_0 is the main stream, ch00_1 the sub stream.
+# Both currently serve RTSP without authentication.
+cameras:
+  cam_88:
+    ffmpeg:
+      inputs:
+        - path: rtsp://192.168.100.88:554/live/ch00_0
+          roles:
+            - record
+        - path: rtsp://192.168.100.88:554/live/ch00_1
+          roles:
+            - detect
+  cam_43:
+    ffmpeg:
+      inputs:
+        - path: rtsp://192.168.100.43:554/live/ch00_0
+          roles:
+            - record
+        - path: rtsp://192.168.100.43:554/live/ch00_1
+          roles:
+            - detect

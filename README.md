@@ -107,6 +107,28 @@ instead (often `video`) and update `group_add` in both configs. The pipeline
 also supports `${RENDER_GID}` as a config value, which it resolves from the
 Jenkins environment and validates before deployment.
 
+### Shared memory, required mounts and config files
+
+```yaml
+# Fail the deploy unless these paths are mounted filesystems, so a missing
+# data disk never makes Docker write into the OS disk.
+require_mounts:
+  - "/mnt/Recordings"
+
+# Copy files from this library's resources/ to the host before the container
+# starts. Deploy and Update overwrite the destination: edit the file here.
+config_files:
+  - resource: "files/frigate/config.yml"
+    dest: "/home/docker/frigate/config/config.yml"
+
+docker_extra:
+  shm_size: "512m"   # --shm-size
+```
+
+`require_mounts` runs `mountpoint` inside the Jenkins container, which sees the
+host's `/mnt` through its bind mount. A disk mounted after Jenkins started is
+not visible there until Jenkins is restarted.
+
 
 Installing the Shared Library in Jenkins
 1. Go to:

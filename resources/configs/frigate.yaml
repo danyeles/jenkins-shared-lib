@@ -1,0 +1,44 @@
+container: frigate
+image: ghcr.io/blakeblackshear/frigate
+tag: stable
+restart: always
+
+# Intel iGPU (UHD 630) for VAAPI decoding; 990 is the render group on this host.
+group_add:
+  - "990"
+
+devices:
+  - "/dev/dri/renderD128:/dev/dri/renderD128"
+
+# 8971 is the authenticated UI/API. 5000 (unauthenticated) is intentionally not published.
+# 8554 is the RTSP restream and 8555 WebRTC.
+ports:
+  - "8971:8971"
+  - "8554:8554"
+  - "8555:8555/tcp"
+  - "8555:8555/udp"
+
+env:
+  TZ: "America/Monterrey"
+
+# Recordings go to the dedicated 1 TB disk. Deploy fails if it is not mounted,
+# so Frigate never fills the OS NVMe.
+require_mounts:
+  - "/mnt/Recordings"
+
+volumes:
+  - "/home/docker/frigate/config:/config"
+  - "/mnt/Recordings/frigate:/media/frigate"
+  - "/etc/localtime:/etc/localtime:ro"
+
+# Frigate's config.yml lives in this library; Deploy/Update overwrite the host copy,
+# so make changes here rather than in the Frigate UI config editor.
+config_files:
+  - resource: "files/frigate/config.yml"
+    dest: "/home/docker/frigate/config/config.yml"
+
+docker_extra:
+  shm_size: "512m"
+  stop_timeout: 30
+  tmpfs:
+    - "/tmp/cache:size=1000000000"

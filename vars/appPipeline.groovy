@@ -94,6 +94,33 @@ def call(Map args = [:]) {
                         }
 
                         //
+                        // Required mounts: fail instead of letting Docker create
+                        // the path on the OS disk when a data disk is not mounted
+                        //
+                        cfg.require_mounts?.each { m ->
+                            def mountPath = m.toString().trim()
+                            if (sh(script: "mountpoint -q '${mountPath}'", returnStatus: true) != 0) {
+                                error "${mountPath} is not a mounted filesystem; mount the disk (and restart Jenkins if it was mounted after Jenkins started) before deploying ${cfg.container}"
+                            }
+                        }
+
+                        //
+                        // Config files shipped as shared library resources
+                        // (the repo is the source of truth: Deploy/Update overwrite them)
+                        //
+                        if (params.ACTION == 'Deploy' || params.ACTION == 'Update') {
+                            cfg.config_files?.each { f ->
+                                if (!f.resource || !f.dest) {
+                                    error "config_files entries require 'resource' and 'dest'"
+                                }
+                                def tmpName = ".cfg-${cfg.container}-" + f.resource.toString().replaceAll('[^A-Za-z0-9._-]', '_')
+                                writeFile file: tmpName, text: libraryResource(f.resource.toString())
+                                sh "install -D -m 644 '${tmpName}' '${f.dest}'"
+                                echo "Wrote ${f.resource} to ${f.dest}"
+                            }
+                        }
+
+                        //
                         // Build docker run command dynamically
                         //
 
@@ -145,6 +172,14 @@ def call(Map args = [:]) {
 
                         if (cfg.docker_extra?.stop_timeout) {
                             runCmd << "--stop-timeout ${cfg.docker_extra.stop_timeout}"
+                        }
+
+                        if (cfg.docker_extra?.shm_size) {
+                            def shmSize = cfg.docker_extra.shm_size.toString().trim()
+                            if (!(shmSize ==~ /(?i)\d+[bkmg]?b?/)) {
+                                error "docker_extra.shm_size must look like 512m or 1g"
+                            }
+                            runCmd << "--shm-size ${shmSize}"
                         }
 
                         cfg.docker_extra?.tmpfs?.each { t ->
