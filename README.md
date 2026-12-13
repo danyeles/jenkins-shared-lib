@@ -125,6 +125,19 @@ docker_extra:
   shm_size: "512m"   # --shm-size
 ```
 
+### Capabilities, host disks and entrypoint arguments
+
+```yaml
+cap_add:            # --cap-add, capability names only
+  - "SYS_RAWIO"
+smart_disks: true   # --device for every /dev/sdX and /dev/nvmeN on the host (Scrutiny)
+command:            # arguments after the image, e.g. ntfy's "serve"
+  - "serve"
+```
+
+`smart_disks` lists the host's `/sys/block` through a throwaway `alpine`
+container, so a disk added later is passed on the next Deploy or Update.
+
 `require_mounts` runs `mountpoint` inside the Jenkins container, which sees the
 host's `/mnt` through its bind mount. A disk mounted after Jenkins started is
 not visible there until Jenkins is restarted.

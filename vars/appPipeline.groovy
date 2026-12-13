@@ -165,6 +165,41 @@ def call(Map args = [:]) {
                             runCmd << "--device ${device}"
                         }
 
+                        // Linux capabilities (for example SYS_RAWIO for SMART)
+                        cfg.cap_add?.each { cap ->
+                            def capName = cap.toString().trim()
+                            if (!(capName ==~ /[A-Z_]+/)) {
+                                error "cap_add entries must be capability names like SYS_RAWIO"
+                            }
+                            runCmd << "--cap-add ${capName}"
+                        }
+
+                        // Pass every physical disk of the host (sdX, nvmeN) for SMART tools.
+                        // Read from the host's /sys/block through a throwaway container, so a
+                        // disk added later is picked up on the next Deploy/Update.
+                        if (cfg.smart_disks) {
+                            def blocks = sh(
+                                script: "docker run --rm alpine ls /sys/block",
+                                returnStdout: true
+                            ).trim().split(/\s+/)
+                            def disks = []
+                            blocks.each { b ->
+                                if (b ==~ /sd[a-z]+/) {
+                                    disks << "/dev/${b}"
+                                } else if (b ==~ /nvme\d+n\d+/) {
+                                    def ctrl = "/dev/" + b.replaceAll(/n\d+$/, '')
+                                    if (!disks.contains(ctrl)) {
+                                        disks << ctrl
+                                    }
+                                }
+                            }
+                            if (!disks) {
+                                error "smart_disks: no sdX or nvme disks found on the host"
+                            }
+                            echo "SMART disks: ${disks.join(', ')}"
+                            disks.each { d -> runCmd << "--device ${d}" }
+                        }
+
                         // Extra docker flags
                         if (cfg.docker_extra?.read_only) {
                             runCmd << "--read-only"
@@ -188,6 +223,15 @@ def call(Map args = [:]) {
 
                         // Append image
                         runCmd << fullImage
+
+                        // Arguments for the image's entrypoint (for example ntfy's "serve")
+                        cfg.command?.each { a ->
+                            def arg = a.toString().trim()
+                            if (!(arg ==~ /[A-Za-z0-9._\/=:-]+/)) {
+                                error "command arguments may only contain letters, digits and . _ / = : -"
+                            }
+                            runCmd << arg
+                        }
 
                         def finalRunCmd = runCmd.join(" \\\n    ")
 

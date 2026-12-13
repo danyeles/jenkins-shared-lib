@@ -1,0 +1,26 @@
+# Scrutiny: SMART health of every disk, with history and alerts.
+# Omnibus image = web UI + collector + InfluxDB in one container.
+container: scrutiny
+image: ghcr.io/analogj/scrutiny
+tag: master-omnibus
+restart: always
+
+# 8080 is taken by Jenkins on this host.
+ports:
+  - "8085:8080"
+
+env:
+  TZ: "America/Monterrey"
+
+# Reading SMART needs these capabilities (SYS_ADMIN for NVMe).
+cap_add:
+  - "SYS_RAWIO"
+  - "SYS_ADMIN"
+
+# The pipeline adds --device for every sdX and nvmeN on the host.
+smart_disks: true
+
+volumes:
+  - "/run/udev:/run/udev:ro"
+  - "/home/docker/scrutiny/config:/opt/scrutiny/config"
+  - "/home/docker/scrutiny/influxdb:/opt/scrutiny/influxdb"

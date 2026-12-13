@@ -1,0 +1,26 @@
+# ntfy: push notifications to the phone (alerts from Uptime Kuma, Scrutiny, Jenkins, Frigate).
+container: ntfy
+image: binwiederhier/ntfy
+tag: latest
+restart: always
+
+command:
+  - "serve"
+
+ports:
+  - "8090:80"
+
+env:
+  TZ: "America/Monterrey"
+  NTFY_CACHE_FILE: "/var/cache/ntfy/cache.db"
+  NTFY_CACHE_DURATION: "24h"
+  NTFY_AUTH_FILE: "/var/lib/ntfy/user.db"
+  # Nobody reads or publishes without a user or token.
+  NTFY_AUTH_DEFAULT_ACCESS: "deny-all"
+  NTFY_ENABLE_LOGIN: "true"
+  # Instant delivery on iPhone: ntfy.sh only receives a wake-up with the message ID, not the text.
+  NTFY_UPSTREAM_BASE_URL: "https://ntfy.sh"
+
+volumes:
+  - "/home/docker/ntfy/cache:/var/cache/ntfy"
+  - "/home/docker/ntfy/lib:/var/lib/ntfy"
