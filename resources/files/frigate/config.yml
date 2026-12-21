@@ -9,10 +9,21 @@ ffmpeg:
   # Intel 8th gen (UHD 630): VAAPI is the recommended preset for H.264.
   hwaccel_args: preset-vaapi
 
-# Phase 1: recording only. Phase 2: OpenVINO on the iGPU, which needs an exported
-# YOLO model in /config/model_cache (see Frigate's object detector docs).
+# CPU detector with the model bundled in the image. Next step: OpenVINO on the iGPU,
+# which needs an exported YOLO model in /config/model_cache.
+detectors:
+  cpu1:
+    type: cpu
+    num_threads: 3
+
 detect:
-  enabled: false
+  enabled: true
+  fps: 5
+
+# Every tracked person creates an alert (Frigate's default review labels).
+objects:
+  track:
+    - person
 
 record:
   enabled: true
