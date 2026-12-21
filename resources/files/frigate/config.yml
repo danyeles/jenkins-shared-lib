@@ -9,15 +9,25 @@ ffmpeg:
   # Intel 8th gen (UHD 630): VAAPI is the recommended preset for H.264.
   hwaccel_args: preset-vaapi
 
-# CPU detector with the model bundled in the image. Next step: OpenVINO on the iGPU,
-# which needs an exported YOLO model in /config/model_cache.
+# OpenVINO on the Intel iGPU, with the SSDLite MobileNet v2 model bundled in the image.
 detectors:
-  cpu1:
-    type: cpu
-    num_threads: 3
+  ov:
+    type: openvino
+    device: GPU
 
+model:
+  width: 300
+  height: 300
+  input_tensor: nhwc
+  input_pixel_format: bgr
+  path: /openvino-model/ssdlite_mobilenet_v2.xml
+  labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
+# Resolution of the sub streams; set explicitly because probing them can time out.
 detect:
   enabled: true
+  width: 640
+  height: 360
   fps: 5
 
 # Every tracked person creates an alert (Frigate's default review labels).
