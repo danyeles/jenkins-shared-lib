@@ -35,6 +35,13 @@ objects:
   track:
     - person
 
+# Push notifications for person alerts, at most one per minute. The email is only a
+# contact sent to the browser's push service; nothing is delivered to it.
+notifications:
+  enabled: true
+  email: "frigate@example.com"
+  cooldown: 60
+
 record:
   enabled: true
   continuous:
