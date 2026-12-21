@@ -80,3 +80,17 @@ cameras:
       # Placeholders, not real credentials: Frigate fails to connect without them.
       user: "admin"
       password: "none"
+  cam_69:
+    ffmpeg:
+      inputs:
+        - path: rtsp://192.168.100.69:554/live/ch00_0
+          roles:
+            - record
+        - path: rtsp://192.168.100.69:554/live/ch00_1
+          roles:
+            - detect
+    onvif:
+      host: 192.168.100.69
+      port: 8899
+      user: "admin"
+      password: "none"
