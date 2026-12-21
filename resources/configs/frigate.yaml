@@ -21,14 +21,14 @@ ports:
 env:
   TZ: "America/Monterrey"
 
-# Recordings go to the dedicated 1 TB disk. Deploy fails if it is not mounted,
+# Recordings go to the media disk. Deploy fails if it is not mounted,
 # so Frigate never fills the OS NVMe.
 require_mounts:
-  - "/mnt/Recordings"
+  - "/mnt/Media"
 
 volumes:
   - "/home/docker/frigate/config:/config"
-  - "/mnt/Recordings/frigate:/media/frigate"
+  - "/mnt/Media/frigate:/media/frigate"
   - "/etc/localtime:/etc/localtime:ro"
 
 # Frigate's config.yml lives in this library; Deploy/Update overwrite the host copy,
