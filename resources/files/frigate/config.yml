@@ -66,3 +66,7 @@ cameras:
         - path: rtsp://192.168.100.43:554/live/ch00_1
           roles:
             - detect
+    # PTZ controls in the live view
+    onvif:
+      host: 192.168.100.43
+      port: 8899
