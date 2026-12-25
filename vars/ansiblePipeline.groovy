@@ -4,6 +4,8 @@
 // Jenkins credentials (type "SSH Username with private key"):
 //   homelab-deploy-key  read-only GitHub deploy key for the private repo
 //   ansible-ssh         key of the "ansible" user on the managed hosts
+// and (type "Secret text"):
+//   ntfy-token          ntfy access token for host alerts
 def call(Map args = [:]) {
     def repoUrl = args.repo ?: 'git@github.com:danyeles/homelab.git'
     def ansibleDir = args.dir ?: 'ansible'
@@ -78,7 +80,11 @@ def call(Map args = [:]) {
 
             stage('Ansible') {
                 steps {
-                    withCredentials([sshUserPrivateKey(credentialsId: 'ansible-ssh', keyFileVariable: 'ANSIBLE_KEY')]) {
+                    withCredentials([
+                        sshUserPrivateKey(credentialsId: 'ansible-ssh', keyFileVariable: 'ANSIBLE_KEY'),
+                        // Read by playbooks through lookup('env', 'NTFY_TOKEN').
+                        string(credentialsId: 'ntfy-token', variable: 'NTFY_TOKEN')
+                    ]) {
                         sh '''
                             cd "repo/$ANSIBLE_DIR"
                             export ANSIBLE_PRIVATE_KEY_FILE="$ANSIBLE_KEY"
