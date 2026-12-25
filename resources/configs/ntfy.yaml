@@ -18,8 +18,8 @@ env:
   # Nobody reads or publishes without a user or token.
   NTFY_AUTH_DEFAULT_ACCESS: "deny-all"
   NTFY_ENABLE_LOGIN: "true"
-  # Instant delivery on iPhone: ntfy.sh only receives a wake-up with the message ID, not the text.
-  NTFY_UPSTREAM_BASE_URL: "https://ntfy.sh"
+  # No NTFY_UPSTREAM_BASE_URL (instant delivery on iPhone through ntfy.sh): ntfy refuses
+  # to start with it unless NTFY_BASE_URL is also set, and the Android app does not need it.
 
 volumes:
   - "/home/docker/ntfy/cache:/var/cache/ntfy"
