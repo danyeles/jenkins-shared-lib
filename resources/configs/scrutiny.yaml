@@ -12,6 +12,15 @@ ports:
 env:
   TZ: "America/Monterrey"
 
+# Alerts to ntfy (topic "servidor") through shoutrrr. The token comes from the
+# Jenkins credential "ntfy-token" (Secret text); ntfy takes it as the password
+# with an empty user. The LAN IP because "localhost" inside the container is the container.
+# Which failures alert (SMART, Scrutiny or both) is set in the web UI settings.
+secret_env:
+  SCRUTINY_NOTIFY_URLS:
+    credential: ntfy-token
+    template: "ntfy://:{secret}@192.168.100.60:8090/servidor?scheme=http"
+
 # Reading SMART needs these capabilities (SYS_ADMIN for NVMe).
 cap_add:
   - "SYS_RAWIO"

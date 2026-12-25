@@ -135,6 +135,20 @@ command:            # arguments after the image, e.g. ntfy's "serve"
   - "serve"
 ```
 
+### Secrets in environment variables
+
+```yaml
+secret_env:
+  SCRUTINY_NOTIFY_URLS:
+    credential: ntfy-token     # Jenkins credential of type "Secret text"
+    template: "ntfy://:{secret}@192.168.100.60:8090/servidor?scheme=http"
+```
+
+`{secret}` is replaced with the credential's value. The command line only
+carries `-e NAME`; Docker reads the value from the environment, so the secret
+stays out of the repo and the build log (it is still visible to
+`docker inspect` on the host).
+
 `smart_disks` lists the host's `/sys/block` through a throwaway `alpine`
 container, so a disk added later is passed on the next Deploy or Update.
 

@@ -155,6 +155,30 @@ def call(Map args = [:]) {
                             runCmd << "-e ${k}=${v}"
                         }
 
+                        // Environment variables built from Jenkins "Secret text" credentials.
+                        // Only the name goes on the command line (-e NAME); Docker reads the
+                        // value from the environment, so the secret never appears in the log.
+                        def secretBindings = []
+                        def secretEnv = []
+                        cfg.secret_env?.each { k, v ->
+                            def name = k.toString().trim()
+                            def credId = v?.credential?.toString()?.trim()
+                            def template = v?.template?.toString()
+                            if (!(name ==~ /[A-Z_][A-Z0-9_]*/)) {
+                                error "secret_env names must look like SOME_VAR"
+                            }
+                            if (!credId || !(credId ==~ /[A-Za-z0-9._-]+/)) {
+                                error "secret_env.${name} needs a 'credential' ID"
+                            }
+                            if (!template || template.count('{secret}') != 1) {
+                                error "secret_env.${name}.template must contain {secret} exactly once"
+                            }
+                            def credVar = "SECRET_ENV_${secretBindings.size()}"
+                            secretBindings << string(credentialsId: credId, variable: credVar)
+                            secretEnv << [name: name, credVar: credVar, template: template]
+                            runCmd << "-e ${name}"
+                        }
+
                         // Volumes
                         cfg.volumes?.each { v ->
                             runCmd << "-v ${v}"
@@ -239,40 +263,54 @@ def call(Map args = [:]) {
                         // ACTION HANDLING
                         //
 
-                        if (params.ACTION == 'Update' && existingContainerId) {
+                        def runAction = {
+                            if (params.ACTION == 'Update' && existingContainerId) {
 
-                            echo "Updating container ${cfg.container}"
+                                echo "Updating container ${cfg.container}"
 
-                            sh """
-                                docker rm -f ${cfg.container}
-                                ${finalRunCmd}
-                            """
+                                sh """
+                                    docker rm -f ${cfg.container}
+                                    ${finalRunCmd}
+                                """
 
-                        } else if (params.ACTION == 'Deploy' && existingContainerId) {
+                            } else if (params.ACTION == 'Deploy' && existingContainerId) {
 
-                            echo "Replacing existing container ${cfg.container} using the configured image"
+                                echo "Replacing existing container ${cfg.container} using the configured image"
 
-                            sh """
-                                docker rm -f ${cfg.container}
-                                ${finalRunCmd}
-                            """
+                                sh """
+                                    docker rm -f ${cfg.container}
+                                    ${finalRunCmd}
+                                """
 
-                        } else if (params.ACTION == 'Stop and Run' && existingContainerId) {
+                            } else if (params.ACTION == 'Stop and Run' && existingContainerId) {
 
-                            echo "Restarting container ${cfg.container} without updating image"
+                                echo "Restarting container ${cfg.container} without updating image"
 
-                            sh """
-                                docker stop ${cfg.container}
-                                docker start ${cfg.container}
-                            """
+                                sh """
+                                    docker stop ${cfg.container}
+                                    docker start ${cfg.container}
+                                """
 
+                            } else {
+
+                                echo "Deploying new container ${cfg.container}"
+
+                                sh """
+                                    ${finalRunCmd}
+                                """
+                            }
+                        }
+
+                        if (secretBindings) {
+                            withCredentials(secretBindings) {
+                                def envList = []
+                                for (e in secretEnv) {
+                                    envList << ("${e.name}=" + e.template.replace('{secret}', env."${e.credVar}".toString()))
+                                }
+                                withEnv(envList) { runAction() }
+                            }
                         } else {
-
-                            echo "Deploying new container ${cfg.container}"
-
-                            sh """
-                                ${finalRunCmd}
-                            """
+                            runAction()
                         }
                     }
                 }
